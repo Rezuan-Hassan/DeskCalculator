@@ -1,18 +1,18 @@
 <div align="center">
 
-<img src="assets/icon/app_icon.png" alt="Core Calculator Icon" width="108" height="108" />
+<img src="assets/icon/app_icon.png" alt="Desk Calculator Icon" width="108" height="108" />
 
-# Core Calculator
+# Desk Calculator
 
 **A calm, minimal Android calculator combining standard & scientific math, university CGPA tracking, and AI camera problem solving.**
 
-[![Platform](https://img.shields.io/badge/Platform-Android-143A66?style=flat-square&logo=android&logoColor=white)](https://github.com/Rezuan-Hassan/CoreCalculator/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Android-143A66?style=flat-square&logo=android&logoColor=white)](https://github.com/Rezuan-Hassan/DeskCalculator/releases/latest)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47+-D95D2B?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13+-143A66?style=flat-square&logo=dart&logoColor=white)](https://dart.dev)
-[![Tests](https://img.shields.io/badge/Tests-9%20Passing-2B8A5B?style=flat-square)](#verification)
-[![Latest Release](https://img.shields.io/github/v/release/Rezuan-Hassan/CoreCalculator?style=flat-square&color=D95D2B&label=Download%20APK)](https://github.com/Rezuan-Hassan/CoreCalculator/releases/latest)
+[![Tests](https://img.shields.io/badge/Tests-10%20Passing-2B8A5B?style=flat-square)](#verification)
+[![Latest Release](https://img.shields.io/github/v/release/Rezuan-Hassan/DeskCalculator?style=flat-square&color=D95D2B&label=Download%20APK)](https://github.com/Rezuan-Hassan/DeskCalculator/releases/latest)
 
-[Download APK](https://github.com/Rezuan-Hassan/CoreCalculator/releases/latest) · [Features](#features) · [Architecture](#architecture) · [Build From Source](#build-from-source) · [Security](#security--privacy)
+[Download APK](https://github.com/Rezuan-Hassan/DeskCalculator/releases/latest) · [Features](#features) · [Architecture](#architecture) · [Build From Source](#build-from-source) · [Security](#security--privacy)
 
 </div>
 
@@ -20,15 +20,15 @@
 
 ## Overview
 
-**Core Calculator** is a distraction-free Flutter mobile app designed around warm cream surfaces (`#F7F3EC`), deep cobalt navy typography (`#143A66`), soft warm sand operators (`#ECE6DC`), and burnt terracotta accents (`#D95D2B`). Every screen avoids clutter and omits unnecessary chrome, including keeping the in-app interface free of the app title itself.
+**Desk Calculator** is a distraction-free Flutter mobile app designed around warm cream surfaces (`#F7F3EC`), deep cobalt navy typography (`#143A66`), soft warm sand operators (`#ECE6DC`), and burnt terracotta accents (`#D95D2B`). Every screen avoids clutter and omits unnecessary chrome, including keeping the in-app interface free of the app title itself.
 
 ---
 
 ## Download
 
-Grab the latest Android APK directly from the [GitHub Releases](https://github.com/Rezuan-Hassan/CoreCalculator/releases/latest) page:
+Grab the latest Android APK directly from the [GitHub Releases](https://github.com/Rezuan-Hassan/DeskCalculator/releases/latest) page:
 
-- **Latest Build:** `app-release.apk` (`v1.0.0`, ~55.8 MB)
+- **Latest Build:** `DeskCalculator-v1.0.1.apk` (`v1.0.1`)
 - **Requirements:** Android device with Camera permission (optional, only used for AI Math Scan) and internet access (only used for Gemini requests).
 
 ---
@@ -66,7 +66,7 @@ Grab the latest Android APK directly from the [GitHub Releases](https://github.c
 ### Minimal Encrypted Settings
 - Strictly minimal page containing **only** a back arrow and the Gemini API key manager.
 - Live status indicator (`Key is working`, `Key is not working`, `Key saved — tap Test Key to check`, or `No key saved`).
-- **Non-viewable by design:** Always obscured with no eye/reveal icon, no copy/cut context menu, and fixed masked dots when saved without reloading the raw key back into the text controller.
+- **Non-viewable by design:** Custom dot-masked input (`obscureText: false` so Android/OEM keyboards allow press-and-hold paste) with no eye/reveal icon, copy/cut blocked, and fixed masked dots when saved without reloading the raw key back into the text controller.
 - Supports **Save**, **Edit**, **Delete**, and **Test Key** actions.
 
 ---
@@ -121,8 +121,8 @@ lib/
 
 ### Setup & Run
 ```bash
-git clone https://github.com/Rezuan-Hassan/CoreCalculator.git
-cd CoreCalculator
+git clone https://github.com/Rezuan-Hassan/DeskCalculator.git
+cd DeskCalculator
 flutter pub get
 dart run flutter_launcher_icons
 flutter run
@@ -150,7 +150,7 @@ flutter test
 ```
 
 - `flutter analyze`: **No issues found**
-- `flutter test`: **9/9 passing** (PEMDAS, implicit multiplication, auto-closed previews, Deg/Rad trig & inverse trig, hyperbolics, logs, factorials, roots, memory, SGPA/CGPA/target math, Settings non-viewable security check, and portrait/landscape layout checks)
+- `flutter test`: **10/10 passing** (PEMDAS, implicit multiplication, auto-closed previews, Deg/Rad trig & inverse trig, hyperbolics, logs, factorials, roots, memory, SGPA/CGPA/target math, Settings dot-masked paste & non-viewable security check, LaTeX/Markdown math sanitizer, and portrait/landscape layout checks)
 
 ---
 
@@ -168,4 +168,4 @@ flutter test
 
 **Rezuan Hassan**
 - GitHub: [@Rezuan-Hassan](https://github.com/Rezuan-Hassan)
-- Repository: [CoreCalculator](https://github.com/Rezuan-Hassan/CoreCalculator)
+- Repository: [DeskCalculator](https://github.com/Rezuan-Hassan/DeskCalculator)

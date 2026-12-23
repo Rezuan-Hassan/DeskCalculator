@@ -15,7 +15,7 @@ class CoreCalculatorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Core Calculator',
+      title: 'Desk Calculator',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       home: const HomeShell(),

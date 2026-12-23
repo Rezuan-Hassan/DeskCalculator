@@ -16,6 +16,158 @@ class AiMathException implements Exception {
   String toString() => message;
 }
 
+/// Cleans Gemini math output so no stray LaTeX delimiters, commands, or
+/// Markdown markers reach the UI.
+String sanitizeMathText(String raw) {
+  String s = raw.replaceAll('\r\n', '\n').trim();
+  if (s.isEmpty) return s;
+
+  // Strip code fences / backticks and LaTeX math delimiters.
+  s = s.replaceAll('```', '').replaceAll('`', '');
+  s = s.replaceAll(r'$$', '').replaceAll(r'$', '');
+  s = s.replaceAll(r'\(', '').replaceAll(r'\)', '');
+  s = s.replaceAll(r'\[', '').replaceAll(r'\]', '');
+
+  // Strip Markdown bold/underline markers and leading heading hashes.
+  s = s.replaceAll('**', '').replaceAll('__', '');
+  s = s.replaceAllMapped(
+    RegExp(r'^[ \t]*#{1,6}[ \t]+', multiLine: true),
+    (_) => '',
+  );
+
+  // Convert nested \frac{a}{b} -> (a)/(b) and \sqrt{...} -> √(...).
+  s = _replaceLatexFrac(s);
+  s = _replaceLatexSqrt(s);
+
+  // Convert common LaTeX commands to clean Unicode math symbols.
+  const tokenMap = <String, String>{
+    r'\rightarrow': '→',
+    r'\implies': '→',
+    r'\infty': '∞',
+    r'\approx': '≈',
+    r'\theta': 'θ',
+    r'\times': '×',
+    r'\cdot': '·',
+    r'\div': '÷',
+    r'\leq': '≤',
+    r'\geq': '≥',
+    r'\neq': '≠',
+    r'\int': '∫',
+    r'\pm': '±',
+    r'\pi': 'π',
+    r'\le': '≤',
+    r'\ge': '≥',
+    r'\ne': '≠',
+    r'\to': '→',
+    r'\left': '',
+    r'\right': '',
+    r'\quad': ' ',
+    r'\,': ' ',
+    r'\;': ' ',
+  };
+  tokenMap.forEach((latex, unicode) {
+    s = s.replaceAll(latex, unicode);
+  });
+
+  // Unwrap \text{...} / \mathrm{...} if emitted.
+  s = s.replaceAllMapped(
+    RegExp(r'\\(?:text|mathrm|mathbf)\{([^{}]*)\}'),
+    (m) => m.group(1) ?? '',
+  );
+
+  // Convert exponents ^{2}/^2 and ^{3}/^3 to Unicode superscripts.
+  s = s
+      .replaceAll('^{2}', '²')
+      .replaceAll('^{3}', '³')
+      .replaceAllMapped(RegExp(r'\^2(?![0-9])'), (_) => '²')
+      .replaceAllMapped(RegExp(r'\^3(?![0-9])'), (_) => '³');
+
+  // Remove leftover plain braces.
+  s = s.replaceAll('{', '').replaceAll('}', '');
+
+  // Clean up extra spaces and collapse 3+ blank lines.
+  s = s.replaceAll(RegExp(r'[ \t]{2,}'), ' ');
+  s = s.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+  s = s.split('\n').map((line) => line.trimRight()).join('\n').trim();
+
+  return s;
+}
+
+int _findClosingBrace(String s, int openIdx) {
+  int depth = 0;
+  for (int i = openIdx; i < s.length; i++) {
+    if (s[i] == '{') {
+      depth++;
+    } else if (s[i] == '}') {
+      depth--;
+      if (depth == 0) return i;
+    }
+  }
+  return -1;
+}
+
+String _replaceLatexFrac(String input) {
+  String s = input;
+  const cmd = r'\frac';
+  int searchFrom = 0;
+  while (true) {
+    final idx = s.indexOf(cmd, searchFrom);
+    if (idx == -1) break;
+    int pos = idx + cmd.length;
+    while (pos < s.length && s[pos] == ' ') {
+      pos++;
+    }
+    if (pos >= s.length || s[pos] != '{') {
+      searchFrom = idx + cmd.length;
+      continue;
+    }
+    final numEnd = _findClosingBrace(s, pos);
+    if (numEnd == -1) break;
+    int denStart = numEnd + 1;
+    while (denStart < s.length && s[denStart] == ' ') {
+      denStart++;
+    }
+    if (denStart >= s.length || s[denStart] != '{') {
+      searchFrom = numEnd + 1;
+      continue;
+    }
+    final denEnd = _findClosingBrace(s, denStart);
+    if (denEnd == -1) break;
+
+    final numerator = _replaceLatexFrac(s.substring(pos + 1, numEnd));
+    final denominator = _replaceLatexFrac(s.substring(denStart + 1, denEnd));
+    final replacement = '($numerator)/($denominator)';
+    s = s.replaceRange(idx, denEnd + 1, replacement);
+    searchFrom = idx + replacement.length;
+  }
+  return s;
+}
+
+String _replaceLatexSqrt(String input) {
+  String s = input;
+  const cmd = r'\sqrt';
+  int searchFrom = 0;
+  while (true) {
+    final idx = s.indexOf(cmd, searchFrom);
+    if (idx == -1) break;
+    int pos = idx + cmd.length;
+    while (pos < s.length && s[pos] == ' ') {
+      pos++;
+    }
+    if (pos >= s.length || s[pos] != '{') {
+      searchFrom = idx + cmd.length;
+      continue;
+    }
+    final end = _findClosingBrace(s, pos);
+    if (end == -1) break;
+    final inner = _replaceLatexSqrt(s.substring(pos + 1, end));
+    final replacement = '√($inner)';
+    s = s.replaceRange(idx, end + 1, replacement);
+    searchFrom = idx + replacement.length;
+  }
+  return s;
+}
+
 class AiMathService {
   AiMathService({
     ApiKeyService? apiKeyService,
@@ -30,14 +182,21 @@ class AiMathService {
   static const String _baseUrl =
       'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent';
 
+  static const String _plainMathRule =
+      r'Never use LaTeX, dollar signs ($ or $$), backslashes (\frac, \times, '
+      r'\sqrt, etc.), or Markdown formatting (**, *, #, backticks). Write clean, '
+      'human-readable math using standard Unicode symbols '
+      '(×, ÷, −, ±, √, ², ³, π, ≤, ≥, ≠, ≈, ∫, →) and plain fractions like '
+      '(a + b) / c. Format steps cleanly as numbered lines (1., 2., 3.).';
+
   static const String _answerOnlySystemInstruction =
       'Solve the math problem in the image. Return ONLY the final simplified '
       'answer in clean math notation. No steps, no explanations, no extra text. '
-      "If unreadable, reply 'Could not read problem'.";
+      "If unreadable, reply 'Could not read problem'. $_plainMathRule";
 
   static const String _stepsSystemInstruction =
       'Provide a concise, clean step-by-step solution for the math problem in '
-      'the image. Use clean plain math notation and keep each step brief.';
+      'the image. Keep each step brief. $_plainMathRule';
 
   /// Lightweight live verification call to Gemini using either [candidateKey]
   /// (when unsaved) or the encrypted locally stored key.
@@ -195,11 +354,12 @@ class AiMathService {
       if (parts == null || parts.isEmpty) {
         return 'Could not read problem';
       }
-      final text = parts
+      final rawText = parts
           .whereType<Map<String, dynamic>>()
           .map((p) => (p['text'] as String?) ?? '')
           .join('\n')
           .trim();
+      final text = sanitizeMathText(rawText);
       return text.isEmpty ? 'Could not read problem' : text;
     } catch (_) {
       throw const AiMathException('Could not parse response.');

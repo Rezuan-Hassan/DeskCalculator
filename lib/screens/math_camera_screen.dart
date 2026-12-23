@@ -811,14 +811,14 @@ class _MathCameraScreenState extends State<MathCameraScreen>
           if (_steps != null) ...[
             const SizedBox(height: 12),
             Divider(height: 1, color: AppColors.border.withValues(alpha: 0.8)),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             SelectableText(
               _steps!,
               style: AppTheme.textStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
                 color: AppColors.primary.withValues(alpha: 0.9),
-                height: 1.45,
+                height: 1.55,
               ),
             ),
           ] else ...[

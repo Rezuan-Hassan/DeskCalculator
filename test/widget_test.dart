@@ -3,6 +3,7 @@ import 'package:core_calculator/logic/calculator_engine.dart';
 import 'package:core_calculator/models/semester_model.dart';
 import 'package:core_calculator/screens/home_shell.dart';
 import 'package:core_calculator/screens/settings_screen.dart';
+import 'package:core_calculator/services/ai_math_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -109,19 +110,50 @@ void main() {
   });
 
   group('UI minimalism & security', () {
-    testWidgets('SettingsScreen obscures input with no reveal icon', (tester) async {
+    testWidgets('SettingsScreen masks input with custom controller and no reveal icon', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: SettingsScreen()),
       );
 
       final textField = tester.widget<TextField>(find.byType(TextField));
-      expect(textField.obscureText, isTrue);
+      expect(textField.obscureText, isFalse);
+      expect(textField.autocorrect, isFalse);
+      expect(textField.enableSuggestions, isFalse);
       expect(find.byIcon(Icons.visibility), findsNothing);
       expect(find.byIcon(Icons.visibility_off), findsNothing);
       expect(find.byIcon(Icons.visibility_outlined), findsNothing);
       expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
       expect(find.text('Enter your Gemini API key here'), findsOneWidget);
       expect(find.text('Core Calculator'), findsNothing);
+      expect(find.text('Desk Calculator'), findsNothing);
+
+      // Verify custom controller renders dots for entered text
+      textField.controller!.text = 'AIzaTest123';
+      await tester.pump();
+      final span = textField.controller!.buildTextSpan(
+        context: tester.element(find.byType(TextField)),
+        withComposing: false,
+      );
+      expect(span.toPlainText(), '•••••••••••');
+    });
+
+    test('sanitizeMathText strips LaTeX delimiters and Markdown cleanly', () {
+      expect(
+        sanitizeMathText(r'$$x = \frac{a + b}{2} \times \sqrt{x^2 + 1}$$'),
+        'x = (a + b)/(2) × √(x² + 1)',
+      );
+      expect(
+        sanitizeMathText(r'**Step 1:** `\int (2x + 5) dx = x^{2} + 5x + C`'),
+        'Step 1: ∫ (2x + 5) dx = x² + 5x + C',
+      );
+      expect(
+        sanitizeMathText(r'\(3 \cdot 4 \div 2 \pm \pi \le 10 \ge 1 \neq 0 \approx 6 \to \infty \theta\)'),
+        '3 · 4 ÷ 2 ± π ≤ 10 ≥ 1 ≠ 0 ≈ 6 → ∞ θ',
+      );
+      expect(
+        sanitizeMathText(r'$$\frac{\sqrt{x^{3}}}{2}$$'),
+        '(√(x³))/(2)',
+      );
     });
 
     testWidgets('HomeShell renders portrait top bar without app name', (tester) async {

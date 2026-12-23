@@ -53,3 +53,6 @@ app.*.map.json
 *.keystore
 android/key.properties
 
+# Archived previous release APKs (local only)
+prev_version_apks/
+

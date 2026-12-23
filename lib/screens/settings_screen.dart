@@ -19,10 +19,26 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+/// Custom controller that always renders dots while keeping `obscureText: false`
+/// so Android/OEM Secure Keyboards do not block clipboard press-and-hold paste.
+class _MaskedKeyController extends TextEditingController {
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    return TextSpan(
+      style: style,
+      text: '•' * text.length,
+    );
+  }
+}
+
 class _SettingsScreenState extends State<SettingsScreen> {
   final ApiKeyService _apiKeyService = const ApiKeyService();
   final AiMathService _aiMathService = AiMathService();
-  final TextEditingController _controller = TextEditingController();
+  final _MaskedKeyController _controller = _MaskedKeyController();
   final FocusNode _focusNode = FocusNode();
 
   static const String _maskedPlaceholder = '••••••••••••••••••••••••';
@@ -252,13 +268,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             controller: _controller,
                             focusNode: _focusNode,
                             readOnly: _isLocked,
-                            // ALWAYS obscured — zero eye icon, zero reveal mechanism
-                            obscureText: true,
+                            // Avoid obscureText so OEM Secure Keyboards allow paste;
+                            // _MaskedKeyController renders dots instead.
+                            obscureText: false,
+                            keyboardType: TextInputType.text,
                             enableSuggestions: false,
                             autocorrect: false,
                             enableInteractiveSelection: !_isLocked,
-                            // Disable copy/cut/share context menu so key cannot be exposed
-                            contextMenuBuilder: (_, _) => const SizedBox.shrink(),
+                            // Allow only Paste & Select All when unlocked; block Copy/Cut
+                            contextMenuBuilder: (context, editableTextState) {
+                              if (_isLocked) return const SizedBox.shrink();
+                              final allowed = editableTextState
+                                  .contextMenuButtonItems
+                                  .where(
+                                    (item) =>
+                                        item.type ==
+                                            ContextMenuButtonType.paste ||
+                                        item.type ==
+                                            ContextMenuButtonType.selectAll,
+                                  )
+                                  .toList();
+                              if (allowed.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              return AdaptiveTextSelectionToolbar.buttonItems(
+                                anchors: editableTextState.contextMenuAnchors,
+                                buttonItems: allowed,
+                              );
+                            },
                             style: AppTheme.textStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
